@@ -1,54 +1,27 @@
-import os
+import streamlit as st
 import fitz  # PyMuPDF
-from groq import Groq
-from dotenv import load_dotenv
+import os
 
-# Load environment variables
-load_dotenv()
+st.set_page_config(page_title="PDF Text Extractor", layout="wide")
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+st.title("📄 PDF Text Extractor")
+st.write("Upload a PDF file and extract text page by page.")
 
-def chat(prompt):
-    chat_completion = client.chat.completions.create(
-        messages=[{"role": "user", "content": prompt}],
-        model="llama-3.3-70b-versatile",
-    )
-    return chat_completion.choices[0].message.content
+uploaded_file = st.file_uploader("Upload your PDF", type="pdf")
 
+if uploaded_file is not None:
+    with open("temp.pdf", "wb") as f:
+        f.write(uploaded_file.read())
 
-pdf_path = "solar.pdf "  # remove extra space if file name mismatch
-doc = fitz.open('solar.pdf')
+    doc = fitz.open("temp.pdf")
 
-# Extract full PDF text (instead of only page 1)
-pdf_text = ""
-for page in doc:
-    pdf_text += page.get_text()
+    st.success(f"✅ Total Pages: {doc.page_count}")
 
-print("\nPDF Loaded Successfully! 🔥")
-print("-" * 50)
+    for i in range(doc.page_count):
+        page = doc.load_page(i)
+        text = page.get_text()
 
+        st.subheader(f"Page {i+1}")
+        st.write(text)
 
-while True:
-    query = input("\nEnter your query (type exit to quit): ")
-
-    if query.lower() == "exit":
-        print("\nGoodbye! 👋")
-        break
-
-    # ✅ YE 3 LINE NAYI ADD KARNI HAI (EMPTY INPUT CHECK)
-    if not query.strip():
-        print("⚠️ Please enter a valid question.")
-        continue
-
-    prompt = f"""You are an assistant and you should answer the user's question based ONLY on the following PDF content.
-
-PDF Data:
-{pdf_text[:8000]}
-
-Query: {query}
-
-If the answer is not found, say: "Not available in the PDF."
-"""
-
-    response = chat(prompt)
-    print("\n🧠 Answer:", response)
+    os.remove("temp.pdf")
